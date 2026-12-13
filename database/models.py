@@ -175,10 +175,20 @@ class CollectionLog(Base):
         server_default=func.now(),
         nullable=False,
     )
+
     finished_at = mapped_column(
         DateTime(timezone=True)
     )
+    window_start_at = mapped_column(
+        DateTime(timezone=True)
+    )
+
+    window_end_at = mapped_column(
+        DateTime(timezone=True)
+    )
     error_message = mapped_column(Text)
+
+    
 
 
 class RawBid(Base):
@@ -200,5 +210,30 @@ class RawBid(Base):
     collected_at = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
+        nullable=False,
+    )
+
+class CollectionCheckpoint(Base):
+    __tablename__ = "collection_checkpoints"
+
+    source: Mapped[str] = mapped_column(
+        String(50),
+        primary_key=True,
+    )
+
+    last_collected_at = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    initial_start_at = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    updated_at = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
         nullable=False,
     )
