@@ -3,6 +3,8 @@ import { ChevronRight } from "lucide-react";
 
 import type { BidSummary } from "@/types/api";
 
+import { buildBidDetailHref } from "@/lib/search";
+
 import {
   formatCompactCurrency,
   formatDate,
@@ -11,9 +13,13 @@ import {
 
 interface Props {
   bids: BidSummary[];
+  returnTo?: string;
 }
 
-export function BidTable({ bids }: Props) {
+export function BidTable({
+  bids,
+  returnTo = "/bids",
+}: Props) {
   return (
     <div className="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950">
       <table className="w-full min-w-[950px] text-left text-sm">
@@ -36,7 +42,7 @@ export function BidTable({ bids }: Props) {
             >
               <td className="max-w-md px-5 py-5">
                 <Link
-                  href={`/bids/${bid.id}`}
+                  href={buildBidDetailHref(bid.id, returnTo)}
                   className="font-medium text-blue-400 hover:underline"
                 >
                   {bid.title}
@@ -71,7 +77,7 @@ export function BidTable({ bids }: Props) {
 
               <td className="px-5 py-5">
                 <Link
-                  href={`/bids/${bid.id}`}
+                  href={buildBidDetailHref(bid.id, returnTo)}
                   aria-label={`${bid.title} 상세 보기`}
                   className="inline-flex rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white"
                 >

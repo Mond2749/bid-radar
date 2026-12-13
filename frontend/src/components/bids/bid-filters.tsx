@@ -41,6 +41,11 @@ export function BidFilters({
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
+
+    if (loading) {
+      return;
+    }
+
     onSearch();
   }
 
@@ -50,12 +55,16 @@ export function BidFilters({
       className="space-y-5 rounded-xl border border-slate-800 bg-slate-950 p-6"
     >
       <div>
-        <label className={labelClass}>
+        <label
+          htmlFor="bid-keyword"
+          className={labelClass}
+        >
           검색 키워드
         </label>
 
         <div className="flex gap-3">
           <input
+            id="bid-keyword"
             className={inputClass}
             value={filters.keyword}
             maxLength={300}
@@ -83,11 +92,15 @@ export function BidFilters({
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <div>
-          <label className={labelClass}>
+          <label
+            htmlFor="bid-match"
+            className={labelClass}
+          >
             검색 조건
           </label>
 
           <select
+            id="bid-match"
             className={inputClass}
             value={filters.match}
             onChange={(e) =>
@@ -103,11 +116,15 @@ export function BidFilters({
         </div>
 
         <div>
-          <label className={labelClass}>
+          <label
+            htmlFor="bid-status"
+            className={labelClass}
+          >
             공고 상태
           </label>
 
           <select
+            id="bid-status"
             className={inputClass}
             value={filters.status}
             onChange={(e) =>
@@ -126,14 +143,18 @@ export function BidFilters({
         </div>
 
         <div>
-          <label className={labelClass}>
+          <label
+            htmlFor="bid-min-budget"
+            className={labelClass}
+          >
             최소 예산 (원)
           </label>
 
           <input
-            type="number"
-            min="0"
-            step="1"
+            id="bid-min-budget"
+            type="text"
+            inputMode="numeric"
+            maxLength={19}
             className={inputClass}
             value={filters.min_budget}
             placeholder="10000000"
@@ -144,14 +165,18 @@ export function BidFilters({
         </div>
 
         <div>
-          <label className={labelClass}>
+          <label
+            htmlFor="bid-max-budget"
+            className={labelClass}
+          >
             최대 예산 (원)
           </label>
 
           <input
-            type="number"
-            min="0"
-            step="1"
+            id="bid-max-budget"
+            type="text"
+            inputMode="numeric"
+            maxLength={19}
             className={inputClass}
             value={filters.max_budget}
             placeholder="1000000000"
@@ -162,11 +187,15 @@ export function BidFilters({
         </div>
 
         <div>
-          <label className={labelClass}>
+          <label
+            htmlFor="bid-organization"
+            className={labelClass}
+          >
             발주기관
           </label>
 
           <input
+            id="bid-organization"
             className={inputClass}
             value={filters.organization}
             maxLength={100}
@@ -178,11 +207,15 @@ export function BidFilters({
         </div>
 
         <div>
-          <label className={labelClass}>
+          <label
+            htmlFor="bid-category"
+            className={labelClass}
+          >
             사업 분류
           </label>
 
           <select
+            id="bid-category"
             className={inputClass}
             value={filters.category_id}
             onChange={(e) =>
@@ -203,11 +236,15 @@ export function BidFilters({
         </div>
 
         <div>
-          <label className={labelClass}>
+          <label
+            htmlFor="bid-deadline-from"
+            className={labelClass}
+          >
             마감일 시작
           </label>
 
           <input
+            id="bid-deadline-from"
             type="date"
             className={inputClass}
             value={filters.deadline_from}
@@ -218,11 +255,15 @@ export function BidFilters({
         </div>
 
         <div>
-          <label className={labelClass}>
+          <label
+            htmlFor="bid-deadline-to"
+            className={labelClass}
+          >
             마감일 종료
           </label>
 
           <input
+            id="bid-deadline-to"
             type="date"
             className={inputClass}
             value={filters.deadline_to}
@@ -233,11 +274,15 @@ export function BidFilters({
         </div>
 
         <div>
-          <label className={labelClass}>
+          <label
+            htmlFor="bid-sort"
+            className={labelClass}
+          >
             정렬 기준
           </label>
 
           <select
+            id="bid-sort"
             className={inputClass}
             value={filters.sort}
             onChange={(e) =>
@@ -256,11 +301,15 @@ export function BidFilters({
         </div>
 
         <div>
-          <label className={labelClass}>
+          <label
+            htmlFor="bid-page-size"
+            className={labelClass}
+          >
             페이지당 공고 수
           </label>
 
           <select
+            id="bid-page-size"
             className={inputClass}
             value={filters.page_size}
             onChange={(e) =>
