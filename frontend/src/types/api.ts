@@ -91,4 +91,14 @@ export interface StatisticsResponse {
   top_organizations: OrganizationStatistics[];
   top_categories: CategoryStatistics[];
   daily_trend: DailyStatistics[];
+
+  collection: CollectionStatistics;
+}
+
+export interface CollectionStatistics {
+  total_records: number;
+  valid_notices: number;
+  cancelled_notices: number;
+  superseded_notices: number;
+  unknown_notices: number;
 }

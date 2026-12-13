@@ -18,6 +18,14 @@ class DailyStatistics(BaseModel):
     count: int
 
 
+class CollectionStatistics(BaseModel):
+    total_records: int
+    valid_notices: int
+    cancelled_notices: int
+    superseded_notices: int
+    unknown_notices: int
+
+
 class StatisticsResponse(BaseModel):
     total_bids: int
     open_bids: int
@@ -37,3 +45,5 @@ class StatisticsResponse(BaseModel):
     top_organizations: list[OrganizationStatistics]
     top_categories: list[CategoryStatistics]
     daily_trend: list[DailyStatistics]
+
+    collection: CollectionStatistics

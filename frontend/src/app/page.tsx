@@ -26,6 +26,9 @@ import { StatCard } from "@/components/dashboard/stat-card";
 import { DailyTrendChart } from "@/components/dashboard/daily-trend-chart";
 import { RankingCard } from "@/components/dashboard/ranking-card";
 
+import { CollectionStatus } from
+  "@/components/dashboard/collection-status";
+
 export default function DashboardPage() {
   const [stats, setStats] =
     useState<StatisticsResponse | null>(null);
@@ -211,6 +214,9 @@ useEffect(() => {
           <DailyTrendChart data={stats.daily_trend} />
 
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+            {stats && (
+            <CollectionStatus data={stats.collection} />
+            )}
             <RankingCard
               title="발주기관 TOP 10"
               items={stats.top_organizations.map(

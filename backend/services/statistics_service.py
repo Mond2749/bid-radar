@@ -15,10 +15,61 @@ from backend.schemas.statistics import (
     OrganizationStatistics,
     CategoryStatistics,
     DailyStatistics,
+    CollectionStatistics,
+)
+
+from backend.services.bid_status import (
+    latest_notice_condition,
+    valid_notice_condition,
+    CANCELLED_NOTICE_TYPE,
 )
 
 
 KST = ZoneInfo("Asia/Seoul")
+
+
+def get_collection_statistics(
+    db: Session,
+) -> CollectionStatistics:
+
+    latest_condition = latest_notice_condition()
+    valid_condition = valid_notice_condition()
+
+    result = db.execute(
+        select(
+            func.count(Bid.id).label(
+                "total_records"
+            ),
+
+            func.count(Bid.id).filter(
+                valid_condition
+            ).label("valid_notices"),
+
+            func.count(Bid.id).filter(
+                latest_condition,
+                Bid.notice_type == CANCELLED_NOTICE_TYPE,
+            ).label("cancelled_notices"),
+
+            func.count(Bid.id).filter(
+                ~latest_condition
+            ).label("superseded_notices"),
+        )
+    ).one()
+
+    unknown_notices = (
+        result.total_records
+        - result.valid_notices
+        - result.cancelled_notices
+        - result.superseded_notices
+    )
+
+    return CollectionStatistics(
+        total_records=result.total_records,
+        valid_notices=result.valid_notices,
+        cancelled_notices=result.cancelled_notices,
+        superseded_notices=result.superseded_notices,
+        unknown_notices=unknown_notices,
+    )
 
 
 def get_statistics(db: Session) -> StatisticsResponse:
@@ -35,6 +86,8 @@ def get_statistics(db: Session) -> StatisticsResponse:
     tomorrow = today_start + timedelta(days=1)
     seven_days_later = now + timedelta(days=7)
     trend_start = today_start - timedelta(days=29)
+
+    valid_condition = valid_notice_condition()
 
     open_condition = and_(
         Bid.bid_start_at <= now,
@@ -56,7 +109,7 @@ def get_statistics(db: Session) -> StatisticsResponse:
         ),
     )
 
-    # 전체 공고 통계
+    # 최신 유효 공고 기준 통계
     summary = db.execute(
         select(
             func.count(Bid.id).label("total"),
@@ -95,15 +148,27 @@ def get_statistics(db: Session) -> StatisticsResponse:
                 func.avg(Bid.budget), 0
             ).label("average_budget"),
         )
+        .where(valid_condition)
     ).one()
 
-    # 기관 및 사업 분류 수
+    # 유효 공고의 발주기관 수
     total_organizations = db.scalar(
-        select(func.count(Organization.id))
+        select(
+            func.count(
+                func.distinct(Bid.issuing_org_id)
+            )
+        )
+        .where(valid_condition)
     ) or 0
 
+    # 유효 공고의 사업 분류 수
     total_categories = db.scalar(
-        select(func.count(BidCategory.id))
+        select(
+            func.count(
+                func.distinct(Bid.category_id)
+            )
+        )
+        .where(valid_condition)
     ) or 0
 
     # 발주기관 TOP 10
@@ -119,6 +184,7 @@ def get_statistics(db: Session) -> StatisticsResponse:
             Bid,
             Bid.issuing_org_id == Organization.id,
         )
+        .where(valid_condition)
         .group_by(
             Organization.id,
             Organization.name,
@@ -143,6 +209,7 @@ def get_statistics(db: Session) -> StatisticsResponse:
             Bid,
             Bid.category_id == BidCategory.id,
         )
+        .where(valid_condition)
         .group_by(
             BidCategory.id,
             BidCategory.name,
@@ -154,7 +221,7 @@ def get_statistics(db: Session) -> StatisticsResponse:
         .limit(10)
     ).all()
 
-    # 최근 30일 일별 공고 등록 추이
+    # 최근 30일 유효 공고 추이
     day = func.date(
         func.timezone(
             "Asia/Seoul",
@@ -168,6 +235,7 @@ def get_statistics(db: Session) -> StatisticsResponse:
             func.count(Bid.id).label("count"),
         )
         .where(
+            valid_condition,
             Bid.announced_at >= trend_start,
             Bid.announced_at < tomorrow,
         )
@@ -193,6 +261,8 @@ def get_statistics(db: Session) -> StatisticsResponse:
                 count=daily_counts.get(date, 0),
             )
         )
+
+    collection = get_collection_statistics(db)
 
     return StatisticsResponse(
         total_bids=summary.total,
@@ -229,4 +299,6 @@ def get_statistics(db: Session) -> StatisticsResponse:
         ],
 
         daily_trend=daily_trend,
+
+        collection=collection,
     )
