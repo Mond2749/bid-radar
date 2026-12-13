@@ -7,6 +7,11 @@ import type {
   StatisticsResponse,
 } from "@/types/api";
 
+import type {
+  RecommendationRequest,
+  RecommendationResponse,
+} from "@/types/recommendation";
+
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL ??
   "http://127.0.0.1:8000/api/v1"
@@ -108,4 +113,16 @@ export async function getRecentBids(
   const result = await getBids(params);
 
   return result.items;
+}
+
+export function getRecommendations(
+  profile: RecommendationRequest,
+) {
+  return apiFetch<RecommendationResponse>(
+    "/recommendations",
+    {
+      method: "POST",
+      body: JSON.stringify(profile),
+    },
+  );
 }
