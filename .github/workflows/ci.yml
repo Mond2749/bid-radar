@@ -405,3 +405,127 @@ jobs:
             frontend/reports/
           retention-days: 14
           if-no-files-found: warn
+
+  e2e:
+    name: E2E CI
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 20
+
+    needs:
+      - backend
+      - frontend
+
+    services:
+      postgres:
+        image: postgres:17
+
+        env:
+          POSTGRES_DB: bid_radar_e2e
+          POSTGRES_USER: bid_radar_e2e
+          POSTGRES_PASSWORD: test-only-password
+          TZ: Asia/Seoul
+          PGTZ: Asia/Seoul
+
+        ports:
+          - 5433:5432
+
+        options: >-
+          --health-cmd "pg_isready -U bid_radar_e2e -d bid_radar_e2e"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      CI: "true"
+      G2B_SERVICE_KEY: test-key
+      POSTGRES_DB: bid_radar_e2e
+      POSTGRES_USER: bid_radar_e2e
+      POSTGRES_PASSWORD: test-only-password
+      POSTGRES_PORT: "5433"
+      RUN_E2E_SEED: "1"
+      TZ: Asia/Seoul
+      PYTHONUTF8: "1"
+      PYTHONUNBUFFERED: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:8000/api/v1
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Apply database migrations
+        run: python -m alembic upgrade head
+
+      - name: Seed E2E database
+        run: python -m scripts.seed_e2e
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Start backend API
+        run: |
+          mkdir -p reports/e2e
+
+          python -m uvicorn backend.main:app \
+            --host 127.0.0.1 \
+            --port 8000 \
+            > reports/e2e/backend.log 2>&1 &
+
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent \
+              http://127.0.0.1:8000/health/db; then
+              echo "Backend API is ready"
+              exit 0
+            fi
+
+            sleep 2
+          done
+
+          cat reports/e2e/backend.log
+          exit 1
+
+      - name: Run Playwright E2E tests
+        working-directory: frontend
+        run: npm run test:e2e
+
+      - name: Upload E2E test reports
+        if: always()
+
+        uses: actions/upload-artifact@v4
+
+        with:
+          name: e2e-test-reports
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+            reports/e2e/
+          retention-days: 14
+          if-no-files-found: warn
