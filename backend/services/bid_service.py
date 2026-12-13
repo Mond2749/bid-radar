@@ -18,6 +18,10 @@ from backend.schemas.bid import (
     BidAttachmentResponse,
 )
 
+from backend.services.bid_status import (
+    apply_valid_notice_filter,
+)
+
 
 def build_bid_query():
     issuing_org = aliased(Organization)
@@ -71,7 +75,9 @@ def get_bids(
     deadline_to: datetime | None = None,
 ) -> BidListResponse:
 
-    query = build_bid_query()
+    query = apply_valid_notice_filter(
+        build_bid_query()
+    )
     now = datetime.now(timezone.utc)
 
     # 다중 키워드 검색

@@ -10,6 +10,10 @@ from backend.services.bid_service import (
     to_summary,
 )
 
+from backend.services.bid_status import (
+    apply_valid_notice_filter,
+)
+
 from backend.schemas.recommendation import (
     RecommendationRequest,
     RecommendationResponse,
@@ -66,10 +70,12 @@ def recommend_bids(
         for keyword in keywords
     ]
 
-    query = build_bid_query().where(
+    query = apply_valid_notice_filter(
+        build_bid_query()
+    ).where(
         Bid.bid_end_at > now,
         or_(*conditions),
-    )
+)
 
     rows = db.execute(query).all()
 
