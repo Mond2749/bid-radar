@@ -1,3 +1,10 @@
+import re
+
+from datetime import datetime, timezone, timedelta
+
+KST = timezone(timedelta(hours=9))
+
+MAX_BIGINT = 9223372036854775807
 
 from datetime import datetime, timezone, timedelta
 
@@ -12,15 +19,81 @@ def clean_text(value):
 
     return value or None
 
+def validate_required_text(
+    value,
+    field_name,
+    max_length=None,
+):
+    if not isinstance(value, str):
+        raise ValueError(
+            f"Invalid {field_name} type"
+        )
+
+    value = value.strip()
+
+    if not value:
+        raise ValueError(
+            f"Missing {field_name}"
+        )
+
+    if (
+        max_length is not None
+        and len(value) > max_length
+    ):
+        raise ValueError(
+            f"Invalid {field_name} length"
+        )
+
+    return value
+
+
+def validate_notice_order(value):
+
+    value = validate_required_text(
+        value,
+        "notice_order",
+        max_length=9,
+    )
+
+    if not re.fullmatch(r"[0-9]{1,9}", value):
+        raise ValueError(
+            "Invalid notice_order format"
+        )
+
+    return value
 
 def parse_int(value):
-    value = clean_text(value)
 
     if value is None:
         return None
 
-    return int(value.replace(",", ""))
+    if isinstance(value, bool):
+        raise ValueError("Invalid integer type")
 
+    if not isinstance(value, (str, int)):
+        raise ValueError("Invalid integer type")
+
+    value = str(value).strip()
+
+    if not value:
+        return None
+
+    if not re.fullmatch(
+        r"(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)",
+        value,
+    ):
+        raise ValueError(
+            "Invalid integer format"
+        )
+
+    number = int(value.replace(",", ""))
+
+    if not 0 <= number <= MAX_BIGINT:
+        raise ValueError(
+            "Integer out of range"
+        )
+
+    return number
 
 def parse_datetime(value):
     value = clean_text(value)
@@ -37,12 +110,21 @@ def parse_datetime(value):
 
 
 def normalize_bid(raw):
-    notice_no = clean_text(raw.get("bidNtceNo"))
-    notice_order = clean_text(raw.get("bidNtceOrd"))
-    title = clean_text(raw.get("bidNtceNm"))
 
-    if not all([notice_no, notice_order, title]):
-        raise ValueError("Required bid fields are missing")
+    notice_no = validate_required_text(
+        raw.get("bidNtceNo"),
+        "notice_no",
+        max_length=50,
+    )
+
+    notice_order = validate_notice_order(
+        raw.get("bidNtceOrd")
+    )
+
+    title = validate_required_text(
+        raw.get("bidNtceNm"),
+        "title",
+    )
 
     return {
         "source": "G2B",

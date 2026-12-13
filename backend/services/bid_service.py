@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from math import ceil
 
-from sqlalchemy import select, func, and_, or_
+from sqlalchemy import select, func, and_, or_, cast, Integer
 from sqlalchemy.orm import Session, aliased
 
 from database.models import (
@@ -16,10 +16,13 @@ from backend.schemas.bid import (
     BidDetail,
     BidListResponse,
     BidAttachmentResponse,
+    BidHistoryItem,
 )
 
 from backend.services.bid_status import (
     apply_valid_notice_filter,
+    ACTIVE_NOTICE_TYPES,
+    CANCELLED_NOTICE_TYPE,
 )
 
 
@@ -202,6 +205,54 @@ def get_bids(
         items=[to_summary(row) for row in rows],
     )
 
+def get_bid_history(
+    db: Session,
+    bid: Bid,
+) -> list[BidHistoryItem]:
+
+    rows = db.scalars(
+        select(Bid)
+        .where(
+            Bid.source == bid.source,
+            Bid.notice_no == bid.notice_no,
+        )
+        .order_by(
+            cast(Bid.notice_order, Integer).desc(),
+            Bid.id.desc(),
+        )
+    ).all()
+
+    return [
+        BidHistoryItem.model_validate(item)
+        for item in rows
+    ]
+
+
+def resolve_notice_status(
+    bid_id: int,
+    latest: BidHistoryItem,
+) -> dict:
+
+    is_latest = bid_id == latest.id
+
+    is_cancelled = (
+        latest.notice_type == CANCELLED_NOTICE_TYPE
+    )
+
+    is_valid = (
+        is_latest
+        and latest.notice_type in ACTIVE_NOTICE_TYPES
+    )
+
+    return {
+        "is_latest": is_latest,
+        "is_cancelled": is_cancelled,
+        "is_valid": is_valid,
+        "latest_bid_id": latest.id,
+        "latest_notice_order": latest.notice_order,
+        "latest_notice_type": latest.notice_type,
+    }
+
 
 def get_bid_detail(
     db: Session,
@@ -225,18 +276,33 @@ def get_bid_detail(
         .order_by(BidAttachment.file_sequence)
     ).all()
 
+    history = get_bid_history(db, bid)
+
+    latest = history[0]
+
+    notice_status = resolve_notice_status(
+        bid.id,
+        latest,
+    )
+
     summary = to_summary(row)
 
     return BidDetail(
         **summary.model_dump(),
+
         bid_method=bid.bid_method,
         bid_start_at=bid.bid_start_at,
         opening_at=bid.opening_at,
         source_updated_at=bid.source_updated_at,
         created_at=bid.created_at,
         updated_at=bid.updated_at,
+
         attachments=[
             BidAttachmentResponse.model_validate(item)
             for item in attachments
         ],
+
+        **notice_status,
+
+        history=history,
     )

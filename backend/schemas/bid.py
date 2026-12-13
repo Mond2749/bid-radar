@@ -37,6 +37,18 @@ class BidAttachmentResponse(BaseModel):
     file_url: str
 
 
+class BidHistoryItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    notice_order: str
+    notice_type: str | None = None
+    title: str
+    budget: int | None = None
+    announced_at: datetime | None = None
+    bid_end_at: datetime | None = None
+
+
 class BidDetail(BidSummary):
     bid_method: str | None = None
 
@@ -48,6 +60,16 @@ class BidDetail(BidSummary):
     updated_at: datetime
 
     attachments: list[BidAttachmentResponse]
+
+    is_latest: bool
+    is_cancelled: bool
+    is_valid: bool
+
+    latest_bid_id: int
+    latest_notice_order: str
+    latest_notice_type: str | None = None
+
+    history: list[BidHistoryItem]
 
 
 class BidListResponse(BaseModel):
