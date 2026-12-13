@@ -5,6 +5,17 @@
 
 # Python virtual environment
 .venv/
+
 # IDE settings
 .vscode/
 .idea/
+
+# Python testing
+.coverage
+.coverage.*
+.pytest_cache/
+htmlcov/
+
+# Python cache
+__pycache__/
+*.pyc
