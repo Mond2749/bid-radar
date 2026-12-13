@@ -1,4 +1,3 @@
-
 name: Bid Radar CI
 
 on:
@@ -41,13 +40,9 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run unit tests
-        run: |
-          python -m pytest \
-            tests/test_normalizer.py \
-            tests/test_repository.py \
-            -v
+        run: python -m pytest tests -v
 
       - name: Check Python syntax
         run: |
           python -m compileall \
-            collectors database scheduler
+            collectors database scheduler backend

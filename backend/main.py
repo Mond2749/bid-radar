@@ -6,6 +6,7 @@ from backend.api import (
     bids,
     metadata,
     statistics,
+    recommendations,
 )
 
 
@@ -26,7 +27,7 @@ app.add_middleware(
         "http://127.0.0.1:3000",
     ],
     allow_credentials=False,
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
 
@@ -48,6 +49,10 @@ app.include_router(
     prefix="/api/v1",
 )
 
+app.include_router(
+    recommendations.router,
+    prefix="/api/v1",
+)
 
 @app.get("/", tags=["시스템"])
 def root():
