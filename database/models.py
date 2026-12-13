@@ -223,7 +223,12 @@ class CollectionCheckpoint(Base):
 
     last_collected_at = mapped_column(
         DateTime(timezone=True),
-        nullable=False,
+        nullable=True,
+    )
+
+    initial_start_at = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
     )
 
     updated_at = mapped_column(

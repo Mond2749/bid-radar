@@ -23,6 +23,11 @@ def configure_scheduler(monkeypatch):
     monkeypatch.setattr(scheduler, "INITIAL_LOOKBACK_HOURS", 24)
     monkeypatch.setattr(scheduler, "MAX_WINDOW_HOURS", 24)
     monkeypatch.setattr(scheduler, "MAX_WINDOWS_PER_RUN", 10)
+    monkeypatch.setattr(
+        scheduler,
+        "get_or_create_initial_start",
+        Mock(side_effect=lambda value: value),
+    )
 
 
 def mock_pipeline(monkeypatch, checkpoint, status="success"):
@@ -167,3 +172,135 @@ def test_invalid_configuration(
 
     with pytest.raises(ValueError):
         scheduler.validate_config()
+
+def test_initial_anchor_created(monkeypatch):
+    pipeline = mock_pipeline(
+        monkeypatch,
+        checkpoint=None,
+    )
+
+    scheduler.collect_job()
+
+    scheduler.get_or_create_initial_start.assert_called_once_with(
+        NOW - timedelta(hours=24)
+    )
+
+    pipeline.assert_called_once_with(
+        "202612121000",
+        "202612131000",
+        update_checkpoint=True,
+    )
+
+
+def test_initial_failure_recovery(monkeypatch):
+    pipeline = mock_pipeline(
+        monkeypatch,
+        checkpoint=None,
+    )
+
+    anchor = NOW - timedelta(hours=24)
+
+    anchor_store = Mock(return_value=anchor)
+
+    monkeypatch.setattr(
+        scheduler,
+        "get_or_create_initial_start",
+        anchor_store,
+    )
+
+    pipeline.side_effect = RuntimeError(
+        "API unavailable"
+    )
+
+    scheduler.collect_job()
+
+    pipeline.assert_called_once_with(
+        "202612121000",
+        "202612131000",
+        update_checkpoint=True,
+    )
+
+    scheduler.datetime.now.return_value = (
+        NOW + timedelta(hours=1)
+    )
+
+    pipeline.reset_mock()
+    pipeline.side_effect = None
+    pipeline.return_value = {"status": "success"}
+
+    scheduler.collect_job()
+
+    assert anchor_store.call_count == 2
+    assert pipeline.call_count == 2
+
+    assert pipeline.call_args_list[0].args == (
+        "202612121000",
+        "202612131000",
+    )
+
+    assert pipeline.call_args_list[1].args == (
+        "202612130950",
+        "202612131100",
+    )
+
+
+def test_existing_anchor_reused(monkeypatch):
+    pipeline = mock_pipeline(
+        monkeypatch,
+        checkpoint=None,
+    )
+
+    anchor = NOW - timedelta(hours=25)
+
+    monkeypatch.setattr(
+        scheduler,
+        "get_or_create_initial_start",
+        Mock(return_value=anchor),
+    )
+
+    scheduler.collect_job()
+
+    assert pipeline.call_count == 2
+
+    assert pipeline.call_args_list[0].args == (
+        "202612120900",
+        "202612130900",
+    )
+
+    assert pipeline.call_args_list[-1].args[1] == (
+        "202612131000"
+    )
+
+
+def test_incremental_skips_initial_anchor(monkeypatch):
+    pipeline = mock_pipeline(
+        monkeypatch,
+        checkpoint=NOW - timedelta(hours=1),
+    )
+
+    scheduler.collect_job()
+
+    scheduler.get_or_create_initial_start.assert_not_called()
+
+    pipeline.assert_called_once_with(
+        "202612130850",
+        "202612131000",
+        update_checkpoint=True,
+    )
+
+
+def test_initial_anchor_failure_stops_job(monkeypatch):
+    pipeline = mock_pipeline(
+        monkeypatch,
+        checkpoint=None,
+    )
+
+    monkeypatch.setattr(
+        scheduler,
+        "get_or_create_initial_start",
+        Mock(side_effect=RuntimeError("DB unavailable")),
+    )
+
+    scheduler.collect_job()
+
+    pipeline.assert_not_called()

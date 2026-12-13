@@ -7,7 +7,10 @@ from apscheduler.schedulers.blocking import (
     BlockingScheduler,
 )
 
-from database.checkpoint import get_checkpoint
+from database.checkpoint import (
+    get_checkpoint,
+    get_or_create_initial_start,
+)
 from collectors.g2b.pipeline import run_pipeline
 
 
@@ -88,12 +91,17 @@ def collect_job():
         checkpoint = get_checkpoint()
 
         if checkpoint is None:
-            cursor = target_end - timedelta(
+            initial_start = target_end - timedelta(
                 hours=INITIAL_LOOKBACK_HOURS
             )
 
+            cursor = get_or_create_initial_start(
+                initial_start
+            ).astimezone(KST)
+
             logger.info(
-                "Initial collection window"
+                "Initial collection anchor: %s",
+                cursor.isoformat(),
             )
 
         else:
