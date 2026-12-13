@@ -13,6 +13,8 @@ from database.checkpoint import (
 )
 from collectors.g2b.pipeline import run_pipeline
 
+from database.collection_lock import collection_lock
+
 
 KST = timezone(timedelta(hours=9))
 
@@ -79,7 +81,7 @@ def validate_config():
         raise ValueError("Invalid window limit")
 
 
-def collect_job():
+def _collect_job():
     target_end = datetime.now(KST).replace(
         second=0,
         microsecond=0,
@@ -186,6 +188,34 @@ def collect_job():
             type(exc).__name__,
         )
 
+def collect_job():
+
+    try:
+        with collection_lock() as acquired:
+
+            if not acquired:
+                logger.info(
+                    "Collection already running. "
+                    "Skipping this job."
+                )
+
+                return
+
+            logger.info(
+                "Collection lock acquired"
+            )
+
+            _collect_job()
+
+        logger.info(
+            "Collection lock released"
+        )
+
+    except Exception as exc:
+        logger.error(
+            "Collection lock operation failed: %s",
+            type(exc).__name__,
+        )
 
 def main():
     validate_config()

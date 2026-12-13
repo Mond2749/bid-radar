@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 from unittest.mock import Mock
+from contextlib import nullcontext
 
 import pytest
 
@@ -27,6 +28,11 @@ def configure_scheduler(monkeypatch):
         scheduler,
         "get_or_create_initial_start",
         Mock(side_effect=lambda value: value),
+    )
+    monkeypatch.setattr(
+        scheduler,
+        "collection_lock",
+        lambda: nullcontext(True),
     )
 
 
@@ -304,3 +310,69 @@ def test_initial_anchor_failure_stops_job(monkeypatch):
     scheduler.collect_job()
 
     pipeline.assert_not_called()
+
+def test_collection_lock_acquired(monkeypatch):
+
+    job = Mock()
+
+    monkeypatch.setattr(
+        scheduler,
+        "_collect_job",
+        job,
+    )
+
+    monkeypatch.setattr(
+        scheduler,
+        "collection_lock",
+        lambda: nullcontext(True),
+    )
+
+    scheduler.collect_job()
+
+    job.assert_called_once()
+
+
+def test_collection_lock_unavailable(monkeypatch):
+
+    job = Mock()
+
+    monkeypatch.setattr(
+        scheduler,
+        "_collect_job",
+        job,
+    )
+
+    monkeypatch.setattr(
+        scheduler,
+        "collection_lock",
+        lambda: nullcontext(False),
+    )
+
+    scheduler.collect_job()
+
+    job.assert_not_called()
+
+
+def test_collection_lock_error(monkeypatch):
+
+    job = Mock()
+
+    monkeypatch.setattr(
+        scheduler,
+        "_collect_job",
+        job,
+    )
+
+    monkeypatch.setattr(
+        scheduler,
+        "collection_lock",
+        Mock(
+            side_effect=RuntimeError(
+                "Database unavailable"
+            )
+        ),
+    )
+
+    scheduler.collect_job()
+
+    job.assert_not_called()
