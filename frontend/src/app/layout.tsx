@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
@@ -21,14 +22,36 @@ export default function RootLayout({
 
         <div className="flex min-h-screen">
 
-          <Sidebar />
+          <Suspense
+            fallback={
+              <aside className="min-h-screen w-60 shrink-0 animate-pulse border-r border-slate-800 bg-slate-950" />
+            }
+          >
+            <Sidebar />
+          </Suspense>
 
           <div className="flex min-w-0 flex-1 flex-col">
 
-            <Header />
+            <Suspense
+              fallback={
+                <header className="h-16 shrink-0 animate-pulse border-b border-slate-800 bg-slate-950" />
+              }
+            >
+              <Header />
+            </Suspense>
 
             <main className="flex-1 bg-slate-900 p-8">
-              {children}
+
+              <Suspense
+                fallback={
+                  <div className="flex h-64 items-center justify-center text-sm text-slate-400">
+                    페이지를 불러오고 있습니다.
+                  </div>
+                }
+              >
+                {children}
+              </Suspense>
+
             </main>
 
           </div>
