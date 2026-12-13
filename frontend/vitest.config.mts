@@ -8,7 +8,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(
-        new URL("./src", import.meta.url)
+        new URL("./src", import.meta.url),
       ),
     },
   },
@@ -33,17 +33,20 @@ export default defineConfig({
         "text",
         "html",
         "lcov",
+        "json-summary",
       ],
 
       include: [
         "src/lib/**/*.ts",
         "src/components/**/*.tsx",
+        "src/app/**/*.tsx",
       ],
 
       exclude: [
         "**/*.test.ts",
         "**/*.test.tsx",
         "src/components/ui/**",
+        "src/app/layout.tsx",
       ],
     },
   },

@@ -141,3 +141,86 @@ def test_normalize_attachments(sample_bid):
 
 def test_empty_attachments():
     assert normalize_attachments({}) == []
+
+from collectors.g2b.normalizer import (
+    validate_notice_order,
+    validate_required_text,
+)
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["000", "001", "999", "123456789"],
+)
+def test_valid_notice_order(value):
+    assert validate_notice_order(value) == value
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        None,
+        "",
+        "ABC",
+        "-001",
+        "1.5",
+        "1e3",
+        "1234567890",
+        "１２３",
+        True,
+        1,
+    ],
+)
+def test_invalid_notice_order(value):
+
+    with pytest.raises(ValueError):
+        validate_notice_order(value)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "-1000",
+        "1e10",
+        "100.5",
+        "1,00",
+        "ABC",
+        True,
+        1.5,
+        "9223372036854775808",
+    ],
+)
+def test_invalid_budget(value):
+
+    with pytest.raises(ValueError):
+        parse_int(value)
+
+
+def test_maximum_budget():
+
+    assert parse_int(
+        "9223372036854775807"
+    ) == 9223372036854775807
+
+
+@pytest.mark.parametrize(
+    "value",
+    [None, "", "   ", True, 123, []],
+)
+def test_invalid_required_text(value):
+
+    with pytest.raises(ValueError):
+        validate_required_text(
+            value,
+            "notice_no",
+        )
+
+
+def test_required_text_max_length():
+
+    with pytest.raises(ValueError):
+        validate_required_text(
+            "A" * 51,
+            "notice_no",
+            max_length=50,
+        )

@@ -37,6 +37,16 @@ export interface BidAttachment {
   file_url: string;
 }
 
+export interface BidHistoryItem {
+  id: number;
+  notice_order: string;
+  notice_type: string | null;
+  title: string;
+  budget: number | null;
+  announced_at: string | null;
+  bid_end_at: string | null;
+}
+
 export interface BidDetail extends BidSummary {
   bid_method: string | null;
   bid_start_at: string | null;
@@ -45,6 +55,16 @@ export interface BidDetail extends BidSummary {
   created_at: string;
   updated_at: string;
   attachments: BidAttachment[];
+
+  is_latest: boolean;
+  is_cancelled: boolean;
+  is_valid: boolean;
+
+  latest_bid_id: number;
+  latest_notice_order: string;
+  latest_notice_type: string | null;
+
+  history: BidHistoryItem[];
 }
 
 export interface BidListResponse {

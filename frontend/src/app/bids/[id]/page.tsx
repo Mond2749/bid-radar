@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 
-import { useParams } from "next/navigation";
+import {
+  useParams,
+  useSearchParams,
+} from "next/navigation";
+
+import { getSafeReturnPath } from "@/lib/search";
 import { useEffect, useState } from "react";
 
 import {
@@ -22,6 +27,8 @@ import { BidOverview } from "@/components/bids/bid-overview";
 import { BidInformation } from "@/components/bids/bid-information";
 import { BidTimeline } from "@/components/bids/bid-timeline";
 import { BidAttachments } from "@/components/bids/bid-attachments";
+import { BidNoticeStatus } from "@/components/bids/bid-notice-status";
+import { BidHistory } from "@/components/bids/bid-history";
 
 interface DetailState {
   id: string;
@@ -31,6 +38,12 @@ interface DetailState {
 
 export default function BidDetailPage() {
   const params = useParams<{ id: string }>();
+
+  const searchParams = useSearchParams();
+
+    const returnTo = getSafeReturnPath(
+  searchParams.get("returnTo"),
+    );
 
   const id = params.id;
 
@@ -101,7 +114,7 @@ export default function BidDetailPage() {
     <div className="space-y-6">
 
       <Link
-        href="/bids"
+        href={returnTo}
         className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white"
       >
         <ArrowLeft className="h-4 w-4" />
@@ -130,6 +143,11 @@ export default function BidDetailPage() {
 
       {bid && (
         <>
+          <BidNoticeStatus
+            bid={bid}
+            returnTo={returnTo}
+          />
+
           <BidOverview bid={bid} />
 
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
@@ -141,6 +159,11 @@ export default function BidDetailPage() {
             <BidTimeline bid={bid} />
 
           </div>
+
+          <BidHistory
+            bid={bid}
+            returnTo={returnTo}
+          />
 
           <BidAttachments
             attachments={bid.attachments}

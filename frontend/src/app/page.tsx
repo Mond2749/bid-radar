@@ -152,9 +152,9 @@ useEffect(() => {
         <>
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
             <StatCard
-              title="전체 공고"
+              title="전체 유효 공고"
               value={formatNumber(stats.total_bids)}
-              description="수집된 전체 입찰공고"
+              description="최신 유효 입찰공고 기준"
               icon={Database}
             />
 
@@ -166,9 +166,9 @@ useEffect(() => {
             />
 
             <StatCard
-              title="오늘 등록"
+              title="오늘 공고"
               value={formatNumber(stats.today_bids)}
-              description="오늘 등록된 신규 공고"
+              description="오늘 공고된 최신 유효 공고"
               icon={CalendarDays}
             />
 
@@ -184,11 +184,11 @@ useEffect(() => {
 
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
             <StatCard
-              title="전체 공고 예산 합계"
+              title="전체 유효 공고 예산 합계"
               value={formatCompactCurrency(
                 stats.total_budget,
               )}
-              description="수집 공고의 확인된 예산 합계"
+              description="최신 유효 공고의 예산 합계"
               icon={Wallet}
             />
 
@@ -202,21 +202,21 @@ useEffect(() => {
             />
 
             <StatCard
-              title="등록 기관"
+              title="	발주기관"
               value={formatNumber(
                 stats.total_organizations,
               )}
-              description="수집된 발주기관 및 수요기관"
+              description="유효 공고에 연결된 발주기관"
               icon={Building2}
             />
           </div>
 
           <DailyTrendChart data={stats.daily_trend} />
 
+             
+          <CollectionStatus data={stats.collection} />
+           
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-            {stats && (
-            <CollectionStatus data={stats.collection} />
-            )}
             <RankingCard
               title="발주기관 TOP 10"
               items={stats.top_organizations.map(

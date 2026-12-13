@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import {
   AlertCircle,
@@ -12,7 +13,14 @@ import {
   getCategories,
 } from "@/lib/api";
 
-import { buildSearchParams } from "@/lib/search";
+import {
+  buildSearchParams,
+  buildListHref,
+  parseSearchParams,
+  normalizeFilters,
+  validateFilters,
+} from "@/lib/search";
+
 import { formatNumber } from "@/lib/format";
 
 import type {
@@ -30,15 +38,30 @@ import { BidTable } from "@/components/bids/bid-table";
 import { Pagination } from "@/components/bids/pagination";
 
 export default function BidsPage() {
-  const [filters, setFilters] =
-    useState<BidSearchFilters>({
-      ...DEFAULT_FILTERS,
-    });
+  const searchParams = useSearchParams();
+  const query = searchParams.toString();
 
-  const [appliedFilters, setAppliedFilters] =
-    useState<BidSearchFilters>({
-      ...DEFAULT_FILTERS,
-    });
+  return (
+    <BidSearchContent
+      key={query}
+      query={query}
+    />
+  );
+}
+
+function BidSearchContent({
+  query,
+}: {
+  query: string;
+}) {
+  const router = useRouter();
+
+  const [initial] = useState(() =>
+    parseSearchParams(new URLSearchParams(query)),
+  );
+
+  const [filters, setFilters] =
+    useState<BidSearchFilters>(initial.filters);
 
   const [categories, setCategories] =
     useState<Category[]>([]);
@@ -49,11 +72,16 @@ export default function BidsPage() {
   const [result, setResult] =
     useState<BidListResponse | null>(null);
 
-  const [page, setPage] = useState(1);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] =
+    useState(!initial.error);
 
   const [error, setError] =
-    useState<string | null>(null);
+    useState<string | null>(initial.error);
+
+  const returnTo = buildListHref(
+    initial.filters,
+    initial.page,
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -76,23 +104,42 @@ export default function BidsPage() {
   }, []);
 
   useEffect(() => {
+    if (initial.error) {
+      return;
+    }
+
     let cancelled = false;
 
     async function loadBids() {
       try {
         const params = buildSearchParams(
-          appliedFilters,
-          page,
+          initial.filters,
+          initial.page,
         );
 
         const data = await getBids(params);
 
         if (!cancelled) {
+          if (
+            initial.page >
+            Math.max(data.total_pages, 1)
+          ) {
+            router.replace(
+              buildListHref(
+                initial.filters,
+                Math.max(data.total_pages, 1),
+              ),
+              { scroll: false },
+            );
+            return;
+          }
+
           setResult(data);
         }
       } catch {
         if (!cancelled) {
           setResult(null);
+
           setError(
             "입찰공고를 불러오지 못했습니다. API 서버를 확인하세요.",
           );
@@ -109,72 +156,56 @@ export default function BidsPage() {
     return () => {
       cancelled = true;
     };
-  }, [appliedFilters, page]);
+  }, [initial, router]);
 
   function handleSearch() {
+    const validationError = validateFilters(filters);
+
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
     setError(null);
 
-    const keywords = filters.keyword
-      .split(",")
-      .map((word) => word.trim())
-      .filter(Boolean);
+    const normalized = normalizeFilters(filters);
+    const href = buildListHref(normalized, 1);
 
-    if (
-      keywords.length > 10 ||
-      (filters.keyword.trim() && keywords.length === 0)
-    ) {
-      setError("검색 키워드는 1~10개까지 입력하세요.");
+    setFilters(normalized);
+
+    if (href === returnTo && !initial.error && result) {
       return;
     }
 
-    if (
-      filters.min_budget &&
-      filters.max_budget &&
-      BigInt(filters.min_budget) >
-        BigInt(filters.max_budget)
-    ) {
-      setError(
-        "최소 예산은 최대 예산보다 클 수 없습니다.",
-      );
-      return;
+    if (href === returnTo && !result && !initial.error) {
+        window.location.reload();
+        return;
     }
 
-    if (
-      filters.deadline_from &&
-      filters.deadline_to &&
-      filters.deadline_from > filters.deadline_to
-    ) {
-      setError(
-        "마감일 시작 날짜는 종료 날짜보다 늦을 수 없습니다.",
-      );
-      return;
-    }
-
-    setLoading(true);
-    setPage(1);
-
-    setAppliedFilters({
-      ...filters,
-      keyword: keywords.join(","),
-    });
-  }
+    router.push(href, { scroll: false });
+}
 
   function handleReset() {
     setError(null);
-    setLoading(true);
-    setPage(1);
     setFilters({ ...DEFAULT_FILTERS });
-    setAppliedFilters({ ...DEFAULT_FILTERS });
+
+    if (query === "" && !result) {
+    window.location.reload();
+    return;
+    } 
+
+    router.push("/bids", { scroll: false });
   }
 
   function handlePageChange(nextPage: number) {
-    if (nextPage === page) {
+    if (nextPage === initial.page) {
       return;
     }
 
-    setError(null);
-    setLoading(true);
-    setPage(nextPage);
+    router.push(
+      buildListHref(initial.filters, nextPage),
+      { scroll: false },
+    );
   }
 
   return (
@@ -238,7 +269,10 @@ export default function BidsPage() {
             )}
           </div>
 
-          <BidTable bids={result.items} />
+          <BidTable
+            bids={result.items}
+            returnTo={returnTo}
+          />
 
           <Pagination
             page={result.page}
