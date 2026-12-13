@@ -1,4 +1,4 @@
-
+﻿
 # Bid Radar
 
 ### Public Procurement Intelligence & Business Management Platform
@@ -10,7 +10,7 @@ IT·정보보안 기업을 위한 입찰정보 분석 및 사업관리 플랫폼
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1)
 ![Docker](https://img.shields.io/badge/Docker-Enabled-2496ED)
 ![Tests](https://img.shields.io/badge/Tests-23%20Passed-success)
-![CI](https://github.com/Mond2749/bid-radar/actions/workflows/ci.yml/badge.svg?branch=feature/g2b-collector)
+![CI](https://github.com/Mond2749/bid-radar/actions/workflows/ci.yml/badge.svg?branch=main)
 
 ---
 
